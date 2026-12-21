@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Daylist</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="centered-page">
+
+  <main class="auth-card">
+    <header class="auth-header">
+      <h1>Daylist</h1>
+      <p id="auth-subtitle">Welcome back! Sign in to view your tasks.</p>
+    </header>
+
+    <p id="error-message" class="error-box hidden" role="alert"></p>
+
+    <form id="auth-form" class="stack-form" novalidate>
+      <div class="input-group">
+        <label for="email-input">Email</label>
+        <input type="email" id="email-input" placeholder="you@example.com" required />
+      </div>
+
+      <div class="input-group">
+        <label for="password-input">Password</label>
+        <input type="password" id="password-input" placeholder="••••••••" required />
+      </div>
+
+      <button type="submit" id="auth-submit-btn" class="btn-primary">Log In</button>
+    </form>
+
+    <footer class="auth-footer">
+      <p>
+        <span id="toggle-text">Don't have an account?</span>
+        <button type="button" id="toggle-auth-mode" class="btn-link">Sign Up</button>
+      </p>
+    </footer>
+  </main>
+
+  <script src="js/auth.js"></script>
+</body>
+</html>

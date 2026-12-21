@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Lists — Daylist</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-content wide">
+      <span class="brand">Daylist</span>
+      <div class="user-controls">
+        <span id="user-email" class="user-email">user@example.com</span>
+        <button type="button" id="logout-btn" class="btn-secondary">Log Out</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Global Error / Status Banner (Hidden until needed) -->
+  <div id="workspace-status" class="status-banner hidden" role="alert">
+    Something went wrong loading your lists.
+  </div>
+
+  <!-- Main Layout-->
+  <div class="workspace-layout">
+    
+    <!-- Left Sidebar: Multiple Lists -->
+    <aside class="sidebar" aria-label="Your lists">
+      <div class="sidebar-header">
+        <h2>My Lists</h2>
+      </div>
+
+      <form id="new-list-form" class="new-list-form">
+        <input 
+          type="text" 
+          id="new-list-input" 
+          placeholder="New list name..." 
+          aria-label="New list name"
+          required 
+        />
+        <button type="submit" id="create-list-btn" class="btn-primary" aria-label="Create list">+</button>
+      </form>
+
+      <ul id="lists-nav" class="lists-nav">
+        <li>
+          <button type="button" class="list-nav-btn active">
+            <span>Weekend</span>
+            <span class="badge">2</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="list-nav-btn">
+            <span>Work Sprint</span>
+            <span class="badge">5</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="list-nav-btn">
+            <span>Team Shared</span>
+            <span class="badge">1</span>
+          </button>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Right Panel: Active List & Tasks -->
+    <main class="main-panel">
+      
+      <!-- Empty State when user has 0 lists (Hidden while a list is selected) -->
+      <div id="no-list-state" class="empty-state hidden">
+        You don't have any lists yet. Create one on the left to get started!
+      </div>
+
+      <!-- Active List View -->
+      <div id="active-list-view">
+        
+        <header class="list-header">
+          <div class="list-title-group">
+            <h1 id="active-list-title">Weekend</h1>
+            <span id="open-count-badge" class="badge">2 open</span>
+            <span id="readonly-badge" class="badge badge-muted hidden">Read-only</span>
+          </div>
+
+          <div id="list-actions" class="list-actions">
+            <button type="button" id="rename-list-btn" class="btn-secondary">Rename</button>
+            <button type="button" id="delete-list-btn" class="btn-secondary btn-danger-outline">Delete</button>
+          </div>
+        </header>
+
+        <!-- Add Task Form -->
+        <form id="task-form" class="add-task-bar">
+          <input 
+            type="text" 
+            id="task-input" 
+            placeholder="What needs to be done?" 
+            autocomplete="off" 
+            required 
+          />
+          <button type="submit" id="add-task-btn" class="btn-primary">Add</button>
+        </form>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+          <button type="button" class="filter-btn active" data-filter="all">All</button>
+          <button type="button" class="filter-btn" data-filter="active">Open</button>
+          <button type="button" class="filter-btn" data-filter="completed">Done</button>
+        </div>
+
+        <!-- Task List (Dummy tasks for static preview) -->
+        <ul id="task-list" class="task-list">
+          <li class="task-item">
+            <label class="task-label">
+              <input type="checkbox" class="task-checkbox" />
+              <span class="task-text">Buy groceries</span>
+            </label>
+            <div class="task-actions">
+              <button type="button" class="btn-secondary btn-sm">Edit</button>
+              <button type="button" class="delete-btn" aria-label="Delete task">✕</button>
+            </div>
+          </li>
+
+          <li class="task-item">
+            <label class="task-label">
+              <input type="checkbox" class="task-checkbox" />
+              <span class="task-text">Finish code challenges</span>
+            </label>
+            <div class="task-actions">
+              <button type="button" class="btn-secondary btn-sm">Edit</button>
+              <button type="button" class="delete-btn" aria-label="Delete task">✕</button>
+            </div>
+          </li>
+
+          <li class="task-item completed">
+            <label class="task-label">
+              <input type="checkbox" class="task-checkbox" checked />
+              <span class="task-text">Complete course assignments</span>
+            </label>
+            <div class="task-actions">
+              <button type="button" class="btn-secondary btn-sm">Edit</button>
+              <button type="button" class="delete-btn" aria-label="Delete task">✕</button>
+            </div>
+          </li>
+        </ul>
+
+        <!-- Empty State Message (Hidden while tasks exist) -->
+        <p id="empty-tasks-state" class="empty-state hidden">No tasks here yet. Add one above!</p>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
