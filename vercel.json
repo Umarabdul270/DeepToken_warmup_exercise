@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "public",
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "has": [{ "type": "header", "key": "sec-fetch-site", "value": { "eq": "same-origin" } }],
+      "transforms": [{ "type": "request.headers", "op": "delete", "target": { "key": "origin" } }],
+      "dest": "https://atf-warmup-daylist.vercel.app/api/$1"
+    },
+    { "src": "/api/(.*)", "dest": "https://atf-warmup-daylist.vercel.app/api/$1" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
+  ]
+}
