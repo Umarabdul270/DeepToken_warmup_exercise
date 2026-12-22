@@ -7,9 +7,14 @@
       "src": "/api/(.*)",
       "has": [{ "type": "header", "key": "sec-fetch-site", "value": { "eq": "same-origin" } }],
       "transforms": [{ "type": "request.headers", "op": "delete", "target": { "key": "origin" } }],
+      "headers": { "x-vercel-enable-rewrite-caching": "0" },
       "dest": "https://atf-warmup-daylist.vercel.app/api/$1"
     },
-    { "src": "/api/(.*)", "dest": "https://atf-warmup-daylist.vercel.app/api/$1" }
+    {
+      "src": "/api/(.*)",
+      "headers": { "x-vercel-enable-rewrite-caching": "0" },
+      "dest": "https://atf-warmup-daylist.vercel.app/api/$1"
+    }
   ],
   "headers": [
     {
