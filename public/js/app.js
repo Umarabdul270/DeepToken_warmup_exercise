@@ -2,6 +2,7 @@ const USE_MOCK_DATA = false;
 
 let mockWorkspace = {
   email: "user@example.com",
+  username: "sample-user",
   lists: [
     {
       id: "list-1",
@@ -68,7 +69,7 @@ async function loadWorkspace() {
       workspace = await apiRequest("/api/lists");
     }
 
-    userEmailEl.textContent = workspace.email;
+    userEmailEl.textContent = workspace.username || workspace.email;
 
     if (!workspace.lists.some((list) => list.id === activeListId)) {
       activeListId = workspace.lists.length > 0 ? workspace.lists[0].id : null;
