@@ -3,6 +3,7 @@
 Daylist is a small to-do workspace: sign up, create lists, add tasks, tick them off.
 
 **Live:** <https://deeptoken-warmup-exercise.vercel.app>
+
 **Video Demo:** <https://drive.google.com/file/d/1o33Qn33YPtleQfkzPydATC67MtfLCF9d/view?usp=drive_link>
 
 This repository is the **frontend** (static files plus a Vercel proxy). The API is a
