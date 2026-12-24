@@ -1,0 +1,142 @@
+From 9d912bc11dc032548a6ba643e9490a24c95144db Mon Sep 17 00:00:00 2001
+From: Umar Abdulaziz Bashir <149890908+Umarabdul270@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 05:35:21 +0000
+Subject: [PATCH] Collect a username at sign up and show it in the workspace
+
+Sign up accepts an optional username of 1-40 characters; when it is
+omitted the email local part is stored instead. The users table gains a
+username column that init() adds and backfills on existing databases,
+GET /api/lists returns it, and both workspace UIs display it in place
+of the email address.
+---
+ public/assets/app.js |  4 ++--
+ server.js            | 20 +++++++++++++++-----
+ test/app.test.js     | 26 ++++++++++++++++++++++++++
+ 3 files changed, 43 insertions(+), 7 deletions(-)
+
+diff --git a/public/assets/app.js b/public/assets/app.js
+index 3694f43..9a644b7 100644
+--- a/public/assets/app.js
++++ b/public/assets/app.js
+@@ -21,7 +21,7 @@ async function run(fn,scope=root){
+ }
+ function auth(){
+   const signup=location.pathname==='/signup';
+-  root.innerHTML=`<main class="auth"><section class="story">${brand}<div class="story-content"><div class="eyebrow">✦ &nbsp; YOUR SPACE TO GET THINGS DONE</div><h1>Make room for<br>what <em>matters.</em></h1><p>A simple place to organize your tasks, clear your head, and make a little progress every day.</p><div class="sample" aria-hidden="true"><div class="sample-top">${icon('list')} <strong>A little progress</strong><span>1 / 3 DONE</span></div><div><b class="tick">✓</b> <s>Write down what’s on my mind</s></div><div><b></b> Pick one thing to start</div><div><b></b> Make time for a break</div></div></div><small>LESS CLUTTER. MORE CLARITY.</small></section><section class="entry"><div class="auth-form"><div class="eyebrow green">YOUR WORKSPACE</div><h2>${signup?'Create an account':'Welcome back'}</h2><p>${signup?'Start making space for what matters.':'Sign in to pick up where you left off.'}</p><form novalidate><label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label><label>Password<input name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" required maxlength="128" placeholder="${signup?'At least 10 characters':'Enter your password'}"></label><p class="error" role="alert"></p><button class="primary wide">${signup?'Create account':'Sign in'} <span>→</span></button></form><p class="switch">${signup?'Already have an account? <a href="/login">Sign in</a>':'New to Daylist? <a href="/signup">Create an account</a>'}</p></div></section></main>`;
++  root.innerHTML=`<main class="auth"><section class="story">${brand}<div class="story-content"><div class="eyebrow">✦ &nbsp; YOUR SPACE TO GET THINGS DONE</div><h1>Make room for<br>what <em>matters.</em></h1><p>A simple place to organize your tasks, clear your head, and make a little progress every day.</p><div class="sample" aria-hidden="true"><div class="sample-top">${icon('list')} <strong>A little progress</strong><span>1 / 3 DONE</span></div><div><b class="tick">✓</b> <s>Write down what’s on my mind</s></div><div><b></b> Pick one thing to start</div><div><b></b> Make time for a break</div></div></div><small>LESS CLUTTER. MORE CLARITY.</small></section><section class="entry"><div class="auth-form"><div class="eyebrow green">YOUR WORKSPACE</div><h2>${signup?'Create an account':'Welcome back'}</h2><p>${signup?'Start making space for what matters.':'Sign in to pick up where you left off.'}</p><form novalidate>${signup?`<label>Username<input name="username" type="text" autocomplete="username" maxlength="40" placeholder="How you'll appear in your workspace"></label>`:''}<label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label><label>Password<input name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" required maxlength="128" placeholder="${signup?'At least 10 characters':'Enter your password'}"></label><p class="error" role="alert"></p><button class="primary wide">${signup?'Create account':'Sign in'} <span>→</span></button></form><p class="switch">${signup?'Already have an account? <a href="/login">Sign in</a>':'New to Daylist? <a href="/signup">Create an account</a>'}</p></div></section></main>`;
+   root.querySelector('form').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));run(async()=>{await api('/auth/'+(signup?'signup':'login'),'POST',data);location.replace('/');});};
+ }
+ const openCount=list=>list.items.filter(i=>!i.done).length;
+@@ -31,7 +31,7 @@ function render(){
+   const list=state.lists.find(l=>l.id===selected);
+   const open=list?openCount(list):0,total=list?.items.length||0;
+   const items=list?.items.filter(i=>filter==='All'||(filter==='Done'?i.done:!i.done)).sort((a,b)=>a.done-b.done)||[];
+-  root.innerHTML=`<div class="workspace"><aside>${brand}<div class="side-head"><span>MY LISTS</span>${action('plus','New list','data-new')}</div><nav aria-label="My lists">${state.lists.map(l=>`<button data-list="${l.id}" ${l.id===selected?'aria-current="true"':''}>${icon('list')}<span>${esc(l.name)}</span><small>${openCount(l)}</small></button>`).join('')||'<p class="muted">No lists yet</p>'}</nav><div class="account"><div class="avatar">${esc(state.email[0].toUpperCase())}</div><span title="${esc(state.email)}">${esc(state.email)}</span>${action('exit','Sign out','data-logout')}</div></aside><main class="board"><header><span>WORKSPACE <b>/</b> MY LISTS</span><button class="primary" data-new>${icon('plus')} New list</button></header><section class="content"><p class="error" role="alert"></p>${list?`<div class="heading"><div><div class="eyebrow green">✦ &nbsp; YOUR LIST</div><h1>${esc(list.name)}</h1><p>${open} ${open===1?'task':'tasks'} open · ${total-open} completed</p></div><div class="tools">${action('edit','Rename list','data-rename')}${action('trash','Delete list','data-delete')}</div></div><div class="progress" role="progressbar" aria-label="Tasks completed" aria-valuenow="${total-open}" aria-valuemax="${total||1}"><span class="meter p${total?Math.round((total-open)/total*10):0}"></span></div><form id="add"><input name="text" aria-label="New task" maxlength="300" required placeholder="Add a task…"><button class="primary">${icon('plus')} Add task</button></form><div class="tabs" aria-label="Filter tasks">${['All','Open','Done'].map(f=>`<button data-filter="${f}" aria-pressed="${filter===f}">${f}</button>`).join('')}</div><ul class="tasks">${items.map(i=>`<li class="${i.done?'done':''}"><label><input type="checkbox" data-toggle="${i.id}" ${i.done?'checked':''}><span>${esc(i.text)}</span></label>${action('edit','Edit task',`data-edit="${i.id}"`)}${action('trash','Delete task',`data-remove="${i.id}"`)}</li>`).join('')}</ul>${items.length?'':`<div class="empty">${icon('list')}<h3>${total?'No matching tasks':'Nothing on this list yet'}</h3><p>${total?'Try another filter.':'Add your first task to get started.'}</p></div>`}`:`<div class="empty welcome">${icon('list')}<h1>Make a little list.</h1><p>Give your first list a name, then add something you want to get done.</p><button class="primary" data-new>${icon('plus')} Create a list</button></div>`}</section><footer>DAYLIST <span>✦</span> ONE THING AT A TIME.</footer></main></div>`;
++  root.innerHTML=`<div class="workspace"><aside>${brand}<div class="side-head"><span>MY LISTS</span>${action('plus','New list','data-new')}</div><nav aria-label="My lists">${state.lists.map(l=>`<button data-list="${l.id}" ${l.id===selected?'aria-current="true"':''}>${icon('list')}<span>${esc(l.name)}</span><small>${openCount(l)}</small></button>`).join('')||'<p class="muted">No lists yet</p>'}</nav><div class="account"><div class="avatar">${esc((state.username||state.email)[0].toUpperCase())}</div><span title="${esc(state.email)}">${esc(state.username||state.email)}</span>${action('exit','Sign out','data-logout')}</div></aside><main class="board"><header><span>WORKSPACE <b>/</b> MY LISTS</span><button class="primary" data-new>${icon('plus')} New list</button></header><section class="content"><p class="error" role="alert"></p>${list?`<div class="heading"><div><div class="eyebrow green">✦ &nbsp; YOUR LIST</div><h1>${esc(list.name)}</h1><p>${open} ${open===1?'task':'tasks'} open · ${total-open} completed</p></div><div class="tools">${action('edit','Rename list','data-rename')}${action('trash','Delete list','data-delete')}</div></div><div class="progress" role="progressbar" aria-label="Tasks completed" aria-valuenow="${total-open}" aria-valuemax="${total||1}"><span class="meter p${total?Math.round((total-open)/total*10):0}"></span></div><form id="add"><input name="text" aria-label="New task" maxlength="300" required placeholder="Add a task…"><button class="primary">${icon('plus')} Add task</button></form><div class="tabs" aria-label="Filter tasks">${['All','Open','Done'].map(f=>`<button data-filter="${f}" aria-pressed="${filter===f}">${f}</button>`).join('')}</div><ul class="tasks">${items.map(i=>`<li class="${i.done?'done':''}"><label><input type="checkbox" data-toggle="${i.id}" ${i.done?'checked':''}><span>${esc(i.text)}</span></label>${action('edit','Edit task',`data-edit="${i.id}"`)}${action('trash','Delete task',`data-remove="${i.id}"`)}</li>`).join('')}</ul>${items.length?'':`<div class="empty">${icon('list')}<h3>${total?'No matching tasks':'Nothing on this list yet'}</h3><p>${total?'Try another filter.':'Add your first task to get started.'}</p></div>`}`:`<div class="empty welcome">${icon('list')}<h1>Make a little list.</h1><p>Give your first list a name, then add something you want to get done.</p><button class="primary" data-new>${icon('plus')} Create a list</button></div>`}</section><footer>DAYLIST <span>✦</span> ONE THING AT A TIME.</footer></main></div>`;
+   const add=root.querySelector('#add');
+   if(add)add.onsubmit=e=>{e.preventDefault();const text=new FormData(add).get('text');run(async()=>{await api(`/lists/${selected}/items`,'POST',{text});filter='All';await load();root.querySelector('#add input').focus();});};
+ }
+diff --git a/server.js b/server.js
+index ef7389d..a0870a5 100644
+--- a/server.js
++++ b/server.js
+@@ -26,8 +26,13 @@ function init() {
+       'CREATE INDEX IF NOT EXISTS lists_owner ON lists(owner)',
+       `CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, list TEXT NOT NULL${pgUrl ? ' REFERENCES lists(id) ON DELETE CASCADE' : ''}, text TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0${timestamp})`,
+       'CREATE INDEX IF NOT EXISTS items_list ON items(list)',
+-      'CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, bucket INTEGER NOT NULL, count INTEGER NOT NULL)'
++      'CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, bucket INTEGER NOT NULL, count INTEGER NOT NULL)',
++      ...(pgUrl ? [
++        'ALTER TABLE daylist_private.users ADD COLUMN IF NOT EXISTS username TEXT',
++        'UPDATE users SET username = left(split_part(email,\'@\',1),40) WHERE username IS NULL'
++      ] : [])
+     ], 'write');
++    if (!pgUrl) await db.execute({sql:'ALTER TABLE users ADD COLUMN username TEXT'}).catch(() => {});
+   })().catch(e => { ready = undefined; throw e; });
+ }
+ const id = () => randomBytes(16).toString('hex');
+@@ -37,7 +42,7 @@ const cookieName = secure ? '__Host-daylist' : 'daylist';
+ const token = req => (req.headers.cookie || '').split(/;\s*/).find(c=>c.startsWith(cookieName+'='))?.split('=')[1] || '';
+ async function user(req) {
+   if (!/^[a-f0-9]{64}$/.test(token(req))) return;
+-  return (await q('SELECT id,email FROM users JOIN sessions ON users.id=sessions.owner WHERE token=? AND expires>?',hash(token(req)),now())).rows[0];
++  return (await q('SELECT id,email,username FROM users JOIN sessions ON users.id=sessions.owner WHERE token=? AND expires>?',hash(token(req)),now())).rows[0];
+ }
+ const fail = (status,message) => Object.assign(Error(message),{status});
+ function field(value,max,label) {
+@@ -64,6 +69,11 @@ app.post('/api/auth/:mode',async(req,res)=>{
+   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw fail(400,'Enter a valid email address.');
+   if (typeof password!=='string' || !password.length || password.length>128) throw fail(400,'Enter a password of up to 128 characters.');
+   if (signup && password.length<10) throw fail(400,'Use at least 10 characters for your password.');
++  let username;
++  if (signup) {
++    const provided = req.body?.username;
++    username = provided === undefined || provided === null || provided === '' ? email.split('@')[0].slice(0,40) : field(provided,40,'Username');
++  }
+   const bucket = Math.floor(now()/900);
+   const ip = process.env.VERCEL ? (req.get('x-vercel-forwarded-for') || req.ip) : req.ip;
+   const key = hash(`${ip}:${signup?'signup':'login'}`);
+@@ -72,7 +82,7 @@ app.post('/api/auth/:mode',async(req,res)=>{
+   let uid;
+   if (signup) {
+     uid=id(); const salt=id();
+-    const result=await q('INSERT INTO users VALUES (?,?,?,?) ON CONFLICT(email) DO NOTHING',uid,email,salt,(await derive(password,salt,64)).toString('hex'));
++    const result=await q('INSERT INTO users (id,email,salt,password,username) VALUES (?,?,?,?,?) ON CONFLICT(email) DO NOTHING',uid,email,salt,(await derive(password,salt,64)).toString('hex'),username);
+     if (!result.rowsAffected) throw fail(409,'An account already exists for this email. Sign in instead.');
+   } else {
+     const account=(await q('SELECT * FROM users WHERE email=?',email)).rows[0];
+@@ -82,7 +92,7 @@ app.post('/api/auth/:mode',async(req,res)=>{
+   }
+   const session=randomBytes(32).toString('hex');
+   await db.batch([{sql:'DELETE FROM sessions WHERE expires<=? OR token=?',args:[now(),hash(token(req))]},{sql:'DELETE FROM attempts WHERE bucket<?',args:[bucket-1]},{sql:'INSERT INTO sessions VALUES (?,?,?)',args:[hash(session),uid,now()+ttl]}],'write');
+-  res.cookie(cookieName,session,{...cookie,maxAge:ttl*1000}).json({email});
++  res.cookie(cookieName,session,{...cookie,maxAge:ttl*1000}).json(username?{email,username}:{email});
+ });
+ app.post('/api/logout',async(req,res)=>{
+   await q('DELETE FROM sessions WHERE token=?',hash(token(req)));
+@@ -98,7 +108,7 @@ app.get('/api/lists',async(req,res)=>{
+   const lists=result[0].rows.map(row=>({...row,items:[]}));
+   const index=new Map(lists.map(list=>[list.id,list]));
+   for(const item of result[1].rows) index.get(item.list)?.items.push(item);
+-  res.json({email:req.user.email,lists});
++  res.json({email:req.user.email,username:req.user.username||req.user.email.split('@')[0].slice(0,40),lists});
+ });
+ const changed=(res,result)=>{if(!result.rowsAffected) throw fail(404,'That list or item was not found.');res.json({ok:true});};
+ app.post('/api/lists',async(req,res)=>{
+diff --git a/test/app.test.js b/test/app.test.js
+index 310c897..a62cb10 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -49,3 +49,29 @@ test('account, session, list and task lifecycle',async t=>{
+   assert.equal((await call('/api/logout',{method:'POST',cookie})).status,200);
+   assert.equal((await call(list,{cookie})).status,401);
+ });
++
++test('sign up collects a username and the workspace returns it',async t=>{
++  const server=app.listen(0,'127.0.0.1');
++  await new Promise(resolve=>server.once('listening',resolve));
++  t.after(()=>server.close());
++  const base=`http://127.0.0.1:${server.address().port}`;
++  const call=(path,{method='GET',body={},cookie}={})=>fetch(base+path,{method,redirect:'manual',headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{'Content-Type':'application/json'})},...(method==='GET'?{}:{body:JSON.stringify(body)})});
++  const auth=(mode,body)=>call('/api/auth/'+mode,{method:'POST',body});
++  const session=res=>res.headers.get('set-cookie').split(';')[0];
++  const password='testing-password-123';
++
++  const named=await auth('signup',{email:'named@example.com',password,username:'Ada Lovelace'});
++  assert.equal(named.status,200);
++  assert.equal((await named.json()).username,'Ada Lovelace');
++  const workspace=await (await call('/api/lists',{cookie:session(named)})).json();
++  assert.equal(workspace.username,'Ada Lovelace');
++  assert.equal(workspace.email,'named@example.com');
++
++  const derived=await auth('signup',{email:'derived@example.com',password});
++  assert.equal(derived.status,200);
++  const derivedWorkspace=await (await call('/api/lists',{cookie:session(derived)})).json();
++  assert.equal(derivedWorkspace.username,'derived');
++
++  assert.equal((await auth('signup',{email:'toolong@example.com',password,username:'x'.repeat(41)})).status,400);
++  assert.equal((await auth('login',{email:'named@example.com',password})).status,200);
++});
+-- 
+2.39.5
+
