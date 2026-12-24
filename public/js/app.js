@@ -2,6 +2,7 @@ const USE_MOCK_DATA = false;
 
 let mockWorkspace = {
   email: "user@example.com",
+  username: "sample-user",
   lists: [
     {
       id: "list-1",
@@ -39,6 +40,8 @@ const newListForm = document.getElementById("new-list-form");
 const newListInput = document.getElementById("new-list-input");
 const listsNav = document.getElementById("lists-nav");
 
+const loadingState = document.getElementById("loading-state");
+
 const noListState = document.getElementById("no-list-state");
 const activeListView = document.getElementById("active-list-view");
 const activeListTitle = document.getElementById("active-list-title");
@@ -66,15 +69,17 @@ async function loadWorkspace() {
       workspace = await apiRequest("/api/lists");
     }
 
-    userEmailEl.textContent = workspace.email;
+    userEmailEl.textContent = workspace.username || workspace.email;
 
     if (!workspace.lists.some((list) => list.id === activeListId)) {
       activeListId = workspace.lists.length > 0 ? workspace.lists[0].id : null;
     }
 
     render();
+    loadingState.classList.add("hidden");
   } catch (err) {
     if (err.message !== "Unauthorized") {
+      loadingState.classList.add("hidden");
       showBanner(err.message);
     }
   }
@@ -111,7 +116,8 @@ function render() {
   noListState.classList.add("hidden");
   activeListView.classList.remove("hidden");
 
-  const isEditable = currentList.editable === 1;
+  // Only an explicit 0 means read-only; a backend without sharing omits `editable`.
+  const isEditable = currentList.editable !== 0;
   const openTasksCount = currentList.items.filter((item) => item.done === 0).length;
 
   activeListTitle.textContent = currentList.name;
